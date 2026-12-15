@@ -1,0 +1,23 @@
+1 ICON "src/CellTray.ico"
+1 24 "src/app.manifest"
+101 RCDATA "src/LICENSE-BatteryHub.txt"
+103 RCDATA "LICENSE"
+
+#pragma code_page(65001)
+102 DIALOGEX 0, 0, 225, 180
+STYLE 0x82C808C8
+CAPTION "低电量提醒"
+FONT 9, "Microsoft YaHei UI"
+BEGIN
+    LTEXT "鼠标提醒阈值", 1011, 0, 0, 0, 0
+    EDITTEXT 1001, 105, 35, 30, 14, 0x2001
+    AUTOCHECKBOX "鼠标提醒", 1021, 172, 35, 35, 16
+    LTEXT "键盘提醒阈值", 1013, 0, 0, 0, 0
+    EDITTEXT 1002, 105, 70, 30, 14, 0x2001
+    AUTOCHECKBOX "键盘提醒", 1022, 172, 70, 35, 16
+    LTEXT "耳机提醒阈值", 1015, 0, 0, 0, 0
+    EDITTEXT 1003, 105, 105, 30, 14, 0x2001
+    AUTOCHECKBOX "耳机提醒", 1023, 172, 105, 35, 16
+    PUSHBUTTON "取消", 2, 102, 150, 50, 18
+    DEFPUSHBUTTON "保存", 1, 158, 150, 50, 18
+END

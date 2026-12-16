@@ -1,0 +1,46 @@
+name: 外设兼容性反馈
+description: 报告设备无法识别、电量不准，或补充实测结果
+title: "[设备] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先唤醒外设并按 F5 刷新。反馈会公开显示，请勿上传序列号、蓝牙地址或个人信息。
+  - type: input
+    id: model
+    attributes:
+      label: 品牌与完整型号
+      placeholder: 例如 Logitech PRO X Wireless
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: 连接方式
+      options:
+        - USB 无线接收器
+        - 蓝牙
+        - USB 有线
+        - 其他或不确定
+    validations:
+      required: true
+  - type: textarea
+    id: readings
+    attributes:
+      label: 实测结果
+      description: 请描述面板显示的内容。如有厂商软件的读数，请同时说明。
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Windows 和 CellTray 版本
+      placeholder: Windows 11 24H2，CellTray v1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: 设备诊断摘要
+      description: 右键托盘图标，选择“帮助与反馈 → 复制设备诊断信息”。检查后仅粘贴相关设备的行。旧版可填写 USB 的 VID 和 PID。
+      render: text

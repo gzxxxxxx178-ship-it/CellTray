@@ -19,7 +19,10 @@ int Panel::hit(int x, int y) const {
     x = MulDiv(x,96,dpi);
     y = MulDiv(y,96,dpi);
     if (y >= 10 && y < 46 && x >= 276 && x < 342) return x < 309 ? 1 : 2;
-    if (y > height()-43 && x > 245) return 3;
+    if (y > height()-43 && y < height()-7) {
+        if (x>=248 && x<=341) return 3;
+        if (x>=15 && x<=108) return 4;
+    }
     return 0;
 }
 
@@ -105,7 +108,7 @@ void Panel::paint(HDC dest, const Snapshot &s) const {
         g.FillPath(&paper,&card); g.DrawPath(&border,&card);
         if (hover) {
             SolidBrush bg(Color(dark ? 0xff38434f : 0xffe2eaf1));
-            if (hover == 3) g.FillRectangle(&bg,248,height()-41,93,32);
+            if (hover == 3 || hover == 4) g.FillRectangle(&bg,hover==3?248:15,height()-41,93,32);
             else g.FillEllipse(&bg,hover == 1 ? 276 : 309,12,32,32);
         }
         Pen p(busy ? teal : ink,1.6f);
@@ -128,6 +131,11 @@ void Panel::paint(HDC dest, const Snapshot &s) const {
         p.SetColor(accent);
         int y = height()-25;
         line(g,p,326,y-4,330,y); line(g,p,330,y,326,y+4);
+        g.DrawArc(&p,26,y-7,10,10,180.f,180.f);
+        line(g,p,26,y-2,26,y+1); line(g,p,36,y-2,36,y+1);
+        line(g,p,26,y+1,24,y+4); line(g,p,36,y+1,38,y+4);
+        line(g,p,24,y+4,38,y+4);
+        g.DrawArc(&p,29,y+4,4,4,0.f,180.f);
         for (int i=0; i<rows; ++i) {
             int cy=96+i*79;
             auto &d=s.items[i+first];
@@ -173,7 +181,9 @@ void Panel::paint(HDC dest, const Snapshot &s) const {
         text(d.level >= 0 ? value : d.note ? d.note : L"—",250,cy,325,d.level < 0 ? 15 : 22,
              d.level <= 25 ? color(d.level) : ink,600,DT_RIGHT);
     }
-    if (!busy && s.error) text(L"部分设备读取失败",20,height()-25,240,12,muted);
+    text(L"提醒设置",46,height()-25,108,12,accent);
+    if (busy && rows) text(L"正在刷新…",110,height()-25,246,12,muted,400,DT_CENTER);
+    else if (s.error) text(L"部分设备读取失败",110,height()-25,246,12,muted,400,DT_CENTER);
     text(L"蓝牙和设备",250,height()-25,318,12,accent,400,DT_RIGHT);
     BitBlt(dest,0,0,w,h,dc,0,0,SRCCOPY);
     SelectObject(dc,old);

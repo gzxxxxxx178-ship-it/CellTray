@@ -1,0 +1,25 @@
+name: 软件问题
+description: 反馈托盘、提醒、开机自启或其他异常
+title: "[问题] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Windows 和 CellTray 版本
+      description: 右键托盘图标，在“帮助与反馈”中查看版本。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请按顺序写出操作。如涉及通知，请说明“发送测试通知”是否正常。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果和预期结果
+      description: 可添加截图。反馈会公开显示，请先遮挡个人信息。
+    validations:
+      required: true

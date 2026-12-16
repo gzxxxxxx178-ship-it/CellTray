@@ -1,6 +1,7 @@
 #include "Panel.h"
 #include "Startup.h"
 #include "Reminder.h"
+#include "Version.h"
 #include <windowsx.h>
 #include <shellapi.h>
 #include <dwmapi.h>
@@ -23,6 +24,7 @@ static LowBattery alerts;
 static bool added;
 static int iconKey = -9999;
 static RECT area;
+static const wchar_t project[]=L"https://github.com/gzxxxxxx178-ship-it/CellTray";
 
 static bool dark(const wchar_t *key) {
     DWORD value = 1, len = sizeof value;
@@ -89,21 +91,24 @@ static void updateTray() {
     else KillTimer(window,2);
 }
 
-static bool notifyLow(const wchar_t *body) {
+static bool notify(const wchar_t *body,bool test) {
     if (!added) return false;
     NOTIFYICONDATAW info{};
     info.cbSize=sizeof info;
     info.hWnd=tray.hWnd;
     info.uID=tray.uID;
     info.uFlags=NIF_INFO;
-    info.dwInfoFlags=NIIF_WARNING|NIIF_RESPECT_QUIET_TIME;
-#ifdef CELLTRAY_TEST
-    StringCchCopyW(info.szInfoTitle,ARRAYSIZE(info.szInfoTitle),L"CellTray · 低电量提醒测试");
-#else
-    StringCchCopyW(info.szInfoTitle,ARRAYSIZE(info.szInfoTitle),L"外设电量低");
-#endif
+    info.dwInfoFlags=(test?NIIF_INFO:NIIF_WARNING)|NIIF_RESPECT_QUIET_TIME;
+    StringCchCopyW(info.szInfoTitle,ARRAYSIZE(info.szInfoTitle),
+                   test?L"CellTray · 通知测试":L"外设电量低");
     StringCchCopyW(info.szInfo,ARRAYSIZE(info.szInfo),body);
     return Shell_NotifyIconW(NIM_MODIFY,&info)!=FALSE;
+}
+
+static bool notifyLow(const wchar_t *body) { return notify(body,false); }
+
+static bool testNotification() {
+    return notify(L"这是一条测试通知，设备实际电量和提醒设置未变。",true);
 }
 
 static DWORD WINAPI poll(void*) {
@@ -132,12 +137,10 @@ static void layout() {
     InvalidateRect(window,nullptr,FALSE);
 }
 
-static void openPanel() {
-    POINT cursor;
-    GetCursorPos(&cursor);
+static void positionPanel(HMONITOR target) {
     MONITORINFO monitor{};
     monitor.cbSize=sizeof monitor;
-    GetMonitorInfoW(MonitorFromPoint(cursor,MONITOR_DEFAULTTONEAREST),&monitor);
+    if (!GetMonitorInfoW(target,&monitor)) return;
     area=monitor.rcWork;
     panel.dpi=GetDpiForWindow(window);
     panel.dark=dark(L"AppsUseLightTheme");
@@ -145,6 +148,16 @@ static void openPanel() {
     DwmSetWindowAttribute(window,33,&corner,sizeof corner);
     DwmSetWindowAttribute(window,20,&night,sizeof night);
     layout();
+}
+
+static void openPanel() {
+    if (!IsWindowEnabled(window)) {
+        SetForegroundWindow(GetLastActivePopup(window));
+        return;
+    }
+    POINT cursor;
+    GetCursorPos(&cursor);
+    positionPanel(MonitorFromPoint(cursor,MONITOR_DEFAULTTONEAREST));
     SetForegroundWindow(window);
     SetFocus(window);
     refresh();
@@ -165,6 +178,59 @@ static void onAlertChange(bool saved) {
     if (!saved)
         MessageBoxW(window,L"无法保存提醒设置，请检查当前用户的注册表写入权限。",L"低电量提醒",MB_ICONWARNING);
     else if (alerts.enabled) refresh();
+}
+
+static void editAlerts() {
+    ReminderEditor editor{alerts.thresholds,alerts.enabled,dark(L"AppsUseLightTheme")};
+    auto value=DialogBoxParamW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(102),window,
+                               thresholdDialog,reinterpret_cast<LPARAM>(&editor));
+    if (!IsWindowVisible(window)) releaseDrawing();
+    if (value==IDOK) onAlertChange(alerts.setThresholds(editor.draft));
+    if (value==-1) MessageBoxW(window,L"无法打开设置窗口。",L"低电量提醒",MB_ICONWARNING);
+}
+
+// Keep the support report to a small allowlist. Never include names, addresses or serial numbers.
+static void formatReport(const Snapshot &scan,wchar_t (&report)[4096]) {
+    StringCchCopyW(report,ARRAYSIZE(report),L"CellTray v" CELLTRAY_VERSION L" · Windows x64\r\n");
+    if (!scan.count) StringCchCatW(report,ARRAYSIZE(report),L"未发现设备\r\n");
+    for (int i=0;i<scan.count;++i) {
+        const auto &d=scan.items[i];
+        const wchar_t *kind=d.kind==Mouse?L"鼠标":d.kind==Keyboard?L"键盘":d.kind==Audio?L"音频":L"其他";
+        const wchar_t *state=d.unsupported?L"未适配":d.receiver?L"未响应":d.level<0?L"无百分比":
+                             d.estimated?L"估算":L"已读取";
+        wchar_t id[20]{},row[96];
+        if (!d.bluetooth && d.vid) StringCchPrintfW(id,20,L" %04X:%04X",d.vid,d.pid);
+        StringCchPrintfW(row,96,L"%ls · %ls%ls · %ls\r\n",kind,
+                         d.bluetooth?L"蓝牙":d.standard?L"HID":d.cable?L"USB":L"无线接收器",id,state);
+        StringCchCatW(report,ARRAYSIZE(report),row);
+    }
+    if (scan.error) StringCchCatW(report,ARRAYSIZE(report),L"部分设备读取失败\r\n");
+}
+
+static bool copyReport() {
+    wchar_t report[4096];
+    formatReport(current,report);
+    SIZE_T bytes=(wcslen(report)+1)*sizeof(wchar_t);
+    HGLOBAL block=GlobalAlloc(GMEM_MOVEABLE,bytes);
+    if (!block) return false;
+    void *data=GlobalLock(block);
+    if (!data) { GlobalFree(block); return false; }
+    memcpy(data,report,bytes);
+    GlobalUnlock(block);
+    bool copied=false;
+    if (OpenClipboard(window)) {
+        copied=EmptyClipboard() && SetClipboardData(CF_UNICODETEXT,block)!=nullptr;
+        CloseClipboard();
+    }
+    if (!copied) GlobalFree(block);
+    return copied;
+}
+
+static void openProject(const wchar_t *suffix) {
+    wchar_t url[160];
+    StringCchPrintfW(url,ARRAYSIZE(url),L"%ls%ls",project,suffix);
+    if ((INT_PTR)ShellExecuteW(nullptr,L"open",url,nullptr,nullptr,SW_SHOWNORMAL)<=32)
+        MessageBoxW(window,url,L"请用浏览器打开",MB_ICONINFORMATION);
 }
 
 static HMENU makeMenu(StartupState startup) {
@@ -188,7 +254,16 @@ static HMENU makeMenu(StartupState startup) {
                          values[Mouse],values[Keyboard],values[Audio]);
     }
     AppendMenuW(m,MF_STRING,7,label);
+    AppendMenuW(m,MF_STRING,8,L"发送测试通知");
     AppendMenuW(m,MF_SEPARATOR,0,nullptr);
+    HMENU help=CreatePopupMenu();
+    AppendMenuW(help,MF_STRING|MF_GRAYED,0,L"CellTray v" CELLTRAY_VERSION);
+    AppendMenuW(help,MF_SEPARATOR,0,nullptr);
+    AppendMenuW(help,MF_STRING,9,L"复制设备诊断信息");
+    AppendMenuW(help,MF_STRING,10,L"查看兼容表");
+    AppendMenuW(help,MF_STRING,11,L"反馈问题");
+    AppendMenuW(help,MF_STRING,12,L"GitHub 项目主页");
+    AppendMenuW(m,MF_POPUP,(UINT_PTR)help,L"帮助与反馈");
     AppendMenuW(m,MF_STRING,4,L"退出");
     return m;
 }
@@ -209,15 +284,19 @@ static void menu() {
         case 3: settings(); break;
         case 4: DestroyWindow(window); break;
         case 6: onAlertChange(alerts.setEnabled(!alerts.enabled)); break;
-        case 7: {
-            ReminderEditor editor{alerts.thresholds,alerts.enabled,dark(L"AppsUseLightTheme")};
-            auto value=DialogBoxParamW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(102),window,
-                                       thresholdDialog,reinterpret_cast<LPARAM>(&editor));
-            if (!IsWindowVisible(window)) releaseDrawing();
-            if (value==IDOK) onAlertChange(alerts.setThresholds(editor.draft));
-            if (value==-1) MessageBoxW(window,L"无法打开设置窗口。",L"低电量提醒",MB_ICONWARNING);
+        case 7: editAlerts(); break;
+        case 8:
+            if (!testNotification())
+                MessageBoxW(window,L"Windows 未接收测试通知，请稍后重试。",L"CellTray",MB_ICONWARNING);
             break;
-        }
+        case 9:
+            if (copyReport())
+                MessageBoxW(window,L"诊断信息已复制到剪贴板。粘贴到反馈前请先检查内容。",L"CellTray",MB_ICONINFORMATION);
+            else MessageBoxW(window,L"无法写入剪贴板，请稍后重试。",L"CellTray",MB_ICONWARNING);
+            break;
+        case 10: openProject(L"/blob/main/COMPATIBILITY.md"); break;
+        case 11: openProject(L"/issues/new/choose"); break;
+        case 12: openProject(L""); break;
         case 5:
             if (state==StartupState::Conflict) {
                 MessageBoxW(window,L"启动文件夹里已有其他程序的同名快捷方式 CellTray.lnk。请先检查该文件。",L"开机自启",MB_ICONWARNING);
@@ -240,6 +319,18 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         return 0;
     }
     switch (msg) {
+        case WM_POWERBROADCAST:
+            if ((wp==PBT_APMRESUMEAUTOMATIC || wp==PBT_APMRESUMESUSPEND) && window)
+                SetTimer(w,4,1500,nullptr);
+            return TRUE;
+        case WM_DISPLAYCHANGE:
+        case WM_SETTINGCHANGE:
+        case WM_THEMECHANGED:
+            if (tray.hWnd) {
+                updateTray();
+                if (IsWindowVisible(w)) positionPanel(MonitorFromWindow(w,MONITOR_DEFAULTTONEAREST));
+            }
+            break;
         case WM_DEVICECHANGE:
             // Coalesce the interface notifications emitted by a composite USB receiver.
             if (wp==0x0007 && window) SetTimer(window,4,900,nullptr);
@@ -316,12 +407,14 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
                 case 1: refresh(); break;
                 case 2: panel.pinned=!panel.pinned; InvalidateRect(w,nullptr,FALSE); break;
                 case 3: settings(); break;
+                case 4: editAlerts(); break;
             }
             return 0;
         case WM_MOUSEWHEEL: scrollBy(-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA); return 0;
         case WM_KEYDOWN:
             if (wp==VK_ESCAPE) hidePanel();
             if (wp==VK_F5) refresh();
+            if (wp==VK_OEM_COMMA && (GetKeyState(VK_CONTROL)&0x8000)) editAlerts();
             if (wp==VK_UP || wp==VK_DOWN) scrollBy(wp==VK_UP?-1:1);
             if (wp=='P') { panel.pinned=!panel.pinned; InvalidateRect(w,nullptr,FALSE); }
             return 0;

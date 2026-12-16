@@ -320,13 +320,51 @@ static int alertTests() {
     return 0;
 }
 
+static int supportTests() {
+    wchar_t report[4096];
+    Snapshot scan;
+    formatReport(scan,report);
+    CHECK(wcsstr(report,L"CellTray v" CELLTRAY_VERSION) && wcsstr(report,L"未发现设备"));
+    Device d{L"Private device name",Mouse,78};
+    d.vid=0x046d; d.pid=0xc547;
+    d.container.Data1=0xdeadbeef;
+    d.note=L"Private note";
+    scan.add(d);
+    d.bluetooth=true; d.kind=Audio; d.vid=0xfefe; d.level=-1;
+    scan.add(d);
+    d.bluetooth=false; d.unsupported=true; d.receiver=true; d.vid=0x1234;
+    for (int i=2;i<32;++i) scan.add(d);
+    scan.error=true;
+    formatReport(scan,report);
+    CHECK(wcsstr(report,L"046D:C547") && wcsstr(report,L"蓝牙") && wcsstr(report,L"未适配"));
+    CHECK(!wcsstr(report,L"Private") && !wcsstr(report,L"FEFE") && !wcsstr(report,L"78%"));
+    CHECK(!wcsstr(report,L"DEADBEEF") && !wcsstr(report,L"deadbeef") && wcsstr(report,L"部分设备读取失败"));
+    auto menu=makeMenu(StartupState::Off);
+    wchar_t label[64];
+    CHECK(GetMenuStringW(menu,8,label,64,MF_BYCOMMAND) && !wcscmp(label,L"发送测试通知"));
+    auto help=GetSubMenu(menu,GetMenuItemCount(menu)-2);
+    CHECK(help && GetMenuStringW(help,0,label,64,MF_BYPOSITION) && wcsstr(label,L"v" CELLTRAY_VERSION));
+    CHECK(GetMenuStringW(help,9,label,64,MF_BYCOMMAND) && wcsstr(label,L"诊断"));
+    DestroyMenu(menu);
+    Panel p;
+    for (int dpi=96;dpi<=192;dpi+=24) {
+        p.dpi=dpi;
+        for (p.rows=0;p.rows<=5;++p.rows) {
+            int y=p.px(p.height()-25);
+            CHECK(p.hit(p.px(65),y)==4 && p.hit(p.px(292),y)==3 && !p.hit(p.px(175),y));
+        }
+    }
+    puts("PASS: report privacy, menus and scaled panel hit targets");
+    return 0;
+}
+
 int main(int argc,char **argv) {
     if (argc==2 && !strcmp(argv[1],"--test-alerts")) return alertTests();
     if (argc==2 && !strcmp(argv[1],"--test-notification")) {
         CHECK(start(GetModuleHandleW(nullptr),false));
         alerts.enabled=false;
         CHECK(complete() && added && !IsWindowVisible(window));
-        CHECK(notifyLow(L"这是一条测试通知，设备实际电量未变。"));
+        CHECK(testNotification());
         puts("Windows shell accepted the test notification.");
         for (int i=0;i<60;++i) {
             MSG msg;
@@ -339,6 +377,7 @@ int main(int argc,char **argv) {
         DestroyWindow(window);
         return 0;
     }
+    CHECK(supportTests()==0);
     CHECK(alertTests()==0);
     CHECK(startupTests()==0);
     CHECK(protocolTests()==0);
@@ -358,6 +397,22 @@ int main(int argc,char **argv) {
     WideCharToMultiByte(CP_UTF8,0,tray.szTip,-1,tip,sizeof tip,nullptr,nullptr);
     puts(tip);
     report("Silent launch");
+    proc(window,WM_THEMECHANGED,0,0);
+    proc(window,WM_DISPLAYCHANGE,0,0);
+    CHECK(added && !IsWindowVisible(window));
+    proc(window,WM_POWERBROADCAST,PBT_APMRESUMEAUTOMATIC,0);
+    proc(window,WM_POWERBROADCAST,PBT_APMRESUMESUSPEND,0);
+    auto until=GetTickCount64()+4000;
+    bool resumed=false;
+    while (!resumed && GetTickCount64()<until) {
+        MSG msg;
+        if (PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)) {
+            if (msg.hwnd==window && msg.message==WM_TIMER && msg.wParam==4) resumed=true;
+            DispatchMessageW(&msg);
+        } else Sleep(10);
+    }
+    CHECK(resumed && worker && complete() && !IsWindowVisible(window));
+    puts("PASS: tray remains hidden on theme changes and refreshes after resume");
     for(int i=0;i<4;++i) {
         proc(window,WM_TIMER,1,0);
         CHECK(complete() && !IsWindowVisible(window));
@@ -378,6 +433,14 @@ int main(int argc,char **argv) {
     CHECK(!IsWindowVisible(window) && !panel.pinned);
     report("Panel closed");
     preview(L"build/live.bmp",current,false);
+    Snapshot demo;
+    demo.add(Device{L"PRO X Wireless",Mouse,84});
+    demo.add(Device{L"达尔优无线键盘",Keyboard,79});
+    Device audio{L"蓝牙耳机",Audio,18};
+    audio.bluetooth=true;
+    demo.add(audio);
+    preview(L"build/example.bmp",demo,false);
+    preview(L"build/example-dark.bmp",demo,true);
     Snapshot fake;
     fake.add(Device{L"Bluetooth headset",Audio,12});
     fake.items[0].bluetooth=true;

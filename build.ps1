@@ -1,4 +1,4 @@
-﻿param([switch]$Test, [switch]$TestOnly, [switch]$StageOnly)
+param([switch]$Test, [switch]$TestOnly, [switch]$StageOnly)
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
@@ -25,7 +25,7 @@ try {
         & .\build\NativeTests.exe
         if ($LASTEXITCODE) { throw 'Tests failed' }
         Add-Type -AssemblyName System.Drawing
-        foreach ($file in 'live','dark','reminders','reminders-dark') {
+        foreach ($file in 'live','dark','reminders','reminders-dark','example','example-dark') {
             $b = [System.Drawing.Bitmap]::new((Resolve-Path "build\$file.bmp").Path)
             try { $b.Save((Join-Path $PWD "build\$file.png"),[System.Drawing.Imaging.ImageFormat]::Png) }
             finally { $b.Dispose() }

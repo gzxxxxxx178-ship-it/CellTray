@@ -1,8 +1,21 @@
 # CellTray · 外设电量
 
-在 Windows 托盘查看无线鼠标、键盘和耳机的电量。按设备类型设置低电量提醒，单个 EXE 即可运行，无需安装额外的框架或驱动。
+在 **macOS 菜单栏**或 **Windows 托盘**查看鼠标、键盘和耳机的电量。可为三类设备分别设置低电量提醒。
 
-**[下载 CellTray.exe · Windows x64](https://github.com/gzxxxxxx178-ship-it/CellTray/releases/latest/download/CellTray.exe)**　[版本与校验值](https://github.com/gzxxxxxx178-ship-it/CellTray/releases)　[设备兼容表](COMPATIBILITY.md)　[反馈问题](https://github.com/gzxxxxxx178-ship-it/CellTray/issues/new/choose)
+| 系统 | 直接下载 | 使用说明 |
+| --- | --- | --- |
+| macOS 13 及以上 · Apple 芯片和 Intel | [CellTray-macOS.zip](https://github.com/gzxxxxxx178-ship-it/CellTray/raw/refs/heads/main/downloads/CellTray-macOS.zip) | [Mac 安装与兼容性](macOS/README.md) · [SHA-256](downloads/CellTray-macOS.zip.sha256) |
+| Windows x64 | [CellTray.exe](https://github.com/gzxxxxxx178-ship-it/CellTray/releases/latest/download/CellTray.exe) | [Windows 版本与校验值](https://github.com/gzxxxxxx178-ship-it/CellTray/releases) |
+
+[设备兼容表](COMPATIBILITY.md) · [反馈问题](https://github.com/gzxxxxxx178-ship-it/CellTray/issues/new/choose)
+
+## 在 Mac 上使用
+
+解压 ZIP，把 **CellTray.app** 拖到“应用程序”并双击打开。点击屏幕顶部菜单栏的电池图标查看外设，右键可设置登录启动或发送测试通知。无需安装编译工具或额外驱动。
+
+Mac 版使用本地临时签名，未经 Apple 公证。首次打开可能被系统拦截。请先确认下载来源和校验值，再参考 [Apple 的说明](https://support.apple.com/zh-cn/102445)。
+
+## Windows 版
 
 <p>
   <picture>
@@ -17,7 +30,7 @@
 
 *截图使用示例读数。实际设备能提供哪些电量信息，取决于型号、固件和连接方式。*
 
-## 快速开始
+## Windows 快速开始
 
 1. 将 **CellTray.exe** 放到固定目录，双击运行。程序仅在托盘启动，重复运行不会打开第二个实例。
 2. 在任务栏右下角找到电池图标。图标可能收在 **∧** 里。悬停看摘要，单击打开面板。

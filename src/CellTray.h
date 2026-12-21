@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __APPLE__
+#include "../macOS/Types.h"
+#else
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0a00
 #endif
@@ -7,6 +10,8 @@
 #include <windows.h>
 #include <strsafe.h>
 #include <stdint.h>
+
+#endif
 
 enum Kind { Mouse, Keyboard, Audio, Other };
 struct Device {
@@ -36,6 +41,7 @@ struct Snapshot {
         items[i] = d;
     }
 };
+#ifndef __APPLE__
 struct Handle {
     HANDLE h;
     explicit Handle(HANDLE h): h(h) {}
@@ -45,5 +51,6 @@ struct Handle {
 };
 void readHid(Snapshot &);
 void readBluetooth(Snapshot &);
+#endif
 bool decodeUnified(Device &d, const BYTE *caps, const BYTE *status);
 int estimateLogitech(int millivolts);

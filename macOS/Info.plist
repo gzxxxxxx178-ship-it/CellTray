@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.gzxxxxxx178-ship-it.CellTray</string>
+<key>CFBundleName</key><string>CellTray</string>
+<key>CFBundleDisplayName</key><string>CellTray</string>
+<key>CFBundleExecutable</key><string>CellTray</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>LSUIElement</key><true/>
+<key>LSMultipleInstancesProhibited</key><true/>
+<key>NSBluetoothAlwaysUsageDescription</key><string>用于查看已连接蓝牙外设的电量。</string>
+</dict></plist>

@@ -514,6 +514,7 @@
     {0x3837, 0x100a, Protocol::McMouse, Mouse, 0x00, L"迈从无线鼠标", false},
     {0x3837, 0x100b, Protocol::McMouse, Mouse, 0x00, L"迈从无线鼠标", false},
     {0x3837, 0x100c, Protocol::McMouse, Mouse, 0x00, L"迈从无线鼠标", false},
+    {0x3837, 0x1015, Protocol::McQhw, Keyboard, 0x00, L"迈从无线键盘", false},
     {0x3837, 0x3033, Protocol::McKey, Keyboard, 0x00, L"迈从无线键盘", false},
     {0x3837, 0x4022, Protocol::McMouse, Mouse, 0x00, L"迈从无线鼠标", false},
     {0x3837, 0x4150, Protocol::McMouse, Mouse, 0x00, L"迈从无线鼠标", false},

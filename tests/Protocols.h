@@ -52,6 +52,10 @@ static int protocolTests() {
                 c={0xff80,1,33,33,0,3}; n=27; b[0]=85; b[1]=16; b[25]=50; break;
             case P::McKey:
                 c={1,0,65,65,0,1}; n=41; b[0]=170; b[1]=5; b[40]=178; break;
+            case P::McQhw:
+                c={0xff80,1,64,64,0,2}; n=64;
+                b[0]=0x4d; b[1]=1; b[2]=3; b[3]=2; b[4]=4; b[5]=9;
+                b[8]=1; b[9]=50; b[10]=0x3f; break;
             case P::RogKey:
                 c={0xff00,1,65,65,0,1}; n=64; b[0]=18; b[1]=1; b[p.arg]=50; b[8]=1; break;
             case P::RogMouse: {
@@ -100,6 +104,24 @@ static int protocolTests() {
         CHECK(!decode(p,q,nullptr,0,out));
         CHECK(decode(p,q,b,n,out));
         CHECK(out.items[0].level==50 && out.items[0].kind==p.kind);
+        if (p.protocol==P::McQhw) {
+            CHECK(p.kind==Keyboard && out.items[0].charging);
+            CHECK(!prepare(p,{0xff81,1,64,64,0,4},q,0));
+            CHECK(!prepare(p,{0xff80,1,65,65,0,2},q,0));
+            CHECK(prepare(p,c,q,0x1234) && q.mode==Mode::Output && q.length==64);
+            CHECK(!memcmp(q.data,"\x4d\x01\x03\x00\x04\x09\x00\x34\x3a",9));
+            CHECK(!decode(p,q,b,n,out)); // valid checksum, stale sequence
+            b[7]=0x34;
+            CHECK(!decode(p,q,b,n,out)); // invalid checksum
+            auto reply=[&](BYTE state,BYTE level) {
+                b[8]=state; b[9]=level; b[10]=0x38^state^level;
+                return decode(p,q,b,n,out);
+            };
+            CHECK(reply(0,75) && out.items[0].level==75 && !out.items[0].charging);
+            CHECK(!decode(p,q,b,10,out));
+            CHECK(reply(2,100) && !out.items[0].charging);
+            CHECK(!reply(3,50) && !reply(0,0) && !reply(1,101));
+        }
         if (p.protocol==P::Inzone) CHECK(out.count==2 && out.items[1].level==64);
         if (p.protocol==P::Rong) CHECK(out.count==2 && out.items[1].kind==Mouse);
         if (p.protocol==P::Aula || p.protocol==P::Compx || p.protocol==P::Inzone || p.protocol==P::Razer) {

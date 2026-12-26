@@ -94,6 +94,13 @@ bool prepare(const Product &p, Channel c, Query &q, WORD transaction) {
         case P::McKey:
             put("\x00\x55\x05\x00\x38\x38",6);
             return c.page == 1 && c.usage != 2 && c.usage != 6 && output(65) && c.input == 65;
+        case P::McQhw:
+            if (!page(0xff80,1) || c.iface!=2 || c.input!=64 || !output(64)) return false;
+            // QHW battery command 0x0904. The XOR starts after the report ID and version.
+            put("\x4d\x01\x03\x00\x04\x09\x00",7);
+            b[7]=BYTE(transaction);
+            b[8]=parity(b+2,6);
+            return true;
         case P::RogKey:
             b[1] = 0x12; b[2] = 1;
             return page(0xff00,1) && output(65);
@@ -204,6 +211,9 @@ bool decode(const Product &p, const Query &q, const BYTE *r, size_t n, Readings 
             return n>=27 && r[0]==0x55 && r[1]==0x10 && !r[3] && !r[4] && r[25] && add(r[25],r[26]==1);
         case P::McKey:
             return n>=41 && r[0]==0xaa && r[1]==5 && !r[5] && !r[6] && (r[40]&127) && add(r[40]&127,r[40]&128);
+        case P::McQhw:
+            return n>=11 && !memcmp(r,q.data,3) && r[3]==2 && !memcmp(r+4,q.data+4,4) &&
+                parity(r+2,8)==r[10] && r[8]<=2 && r[9] && add(r[9],r[8]==1);
         case P::RogKey:
             return n>=9 && n>p.arg && r[0]==0x12 && r[1]==1 && r[p.arg] && add(r[p.arg],r[8]==1);
         case P::RogMouse:

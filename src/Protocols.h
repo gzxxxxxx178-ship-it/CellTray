@@ -2,7 +2,7 @@
 #include "CellTray.h"
 
 enum class Protocol : BYTE {
-    Dareu, Compx, Pulsar, Near, McMouse, Rapoo, Aula, Ajazz, Sonix, McKey, RogKey, RogMouse, Arctis1, Arctis7, Plus, Nova5, Nova7, NovaPro, Aerox, Cloud3, Cloud3S, Cloud2, Flight2, FlightS, Alpha, CorsairVoid, Bragi, Slip, McAudio, McAudio2, RzAudio, Inzone, Rong, Razer, Count
+    Dareu, Compx, Pulsar, Near, McMouse, Rapoo, Aula, Ajazz, Sonix, McKey, McQhw, RogKey, RogMouse, Arctis1, Arctis7, Plus, Nova5, Nova7, NovaPro, Aerox, Cloud3, Cloud3S, Cloud2, Flight2, FlightS, Alpha, CorsairVoid, Bragi, Slip, McAudio, McAudio2, RzAudio, Inzone, Rong, Razer, Count
 };
 struct Product {
     WORD vid, pid;

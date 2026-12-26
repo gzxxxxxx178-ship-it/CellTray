@@ -209,6 +209,8 @@ static GUID containerOf(const wchar_t *path) {
 }
 
 static bool descriptive(const wchar_t *name) {
+    // These receivers include the keyboard model before the 2.4G suffix.
+    if (has(name,L"MCHOSE G87 V3") || has(name,L"MCHOSE K87 V3")) return true;
     return name[0] && !has(name,L"receiver") && !has(name,L"dongle") && !has(name,L"接收器") &&
            !has(name,L"2.4g") && !has(name,L"2.4 g") && !has(name,L"USB Input");
 }

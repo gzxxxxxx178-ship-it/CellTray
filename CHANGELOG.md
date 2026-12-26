@@ -1,5 +1,10 @@
 # CellTray 更新记录
 
+## [v1.1.1](https://github.com/gzxxxxxx178-ship-it/CellTray/releases/tag/v1.1.1)
+
+- Windows 版新增迈从 G87 V3、K87 V3 的 2.4G 接收器（`3837:1015`）支持，可读取电量百分比和充电状态。已在 G87 V3 上实测，K87 V3 尚待实机验证。
+- 校验接收器回复的序号和校验值，忽略过期或损坏的电量数据。
+
 ## [v1.1.0](https://github.com/gzxxxxxx178-ship-it/CellTray/releases/tag/v1.1.0)
 
 - 在面板左下角点击 **提醒设置** 或按 `Ctrl` + `,`，直接调整各类设备的开关和阈值。

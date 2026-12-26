@@ -71,7 +71,7 @@ Get-FileHash .\CellTray.exe -Algorithm SHA256
 
 ## 设备兼容性
 
-Windows 已实测 **罗技 PRO X Wireless**、**达尔优无线键盘** 和 **迈从 G87 V3（2.4G）**。G87 V3 的适配已合入源码，Windows v1.1.0 下载包尚未包含此更新。
+Windows 已实测 **罗技 PRO X Wireless**、**达尔优无线键盘** 和 **迈从 G87 V3（2.4G）**。使用迈从 G87 V3 的 2.4G 接收器时，请使用 Windows 版 v1.1.1 或更高版本。
 
 当前源码的[完整兼容表](COMPATIBILITY.md) 列有 539 条 USB 编号记录、35 类专用协议，以及标准 HID、蓝牙、罗技 HID++ 和 F2 的检测方式。编号可能对应共用接收器、底座或同一产品的多个版本。其他设备主要依据公开协议和模拟报告验证，仍需实机反馈。
 
